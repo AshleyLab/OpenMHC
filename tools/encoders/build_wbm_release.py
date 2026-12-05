@@ -102,7 +102,6 @@ def stage_wbm(
 
 def _write_readme(bundle: Path, release_tag: str = "v1.0") -> None:
     repo = f"MyHeartCounts/{BUNDLE_NAME}"
-    bibtex = (Path(__file__).resolve().parents[2] / "CITATION.bib").read_text(encoding="utf-8").strip()
     (bundle / "README.md").write_text(
         f"""---
 license: cc-by-4.0
@@ -152,11 +151,7 @@ details) and architecture metadata.
 
 ## Citation
 
-If you use this checkpoint, please cite the [OpenMHC paper (arXiv v4)](https://arxiv.org/abs/2607.16235v4).
-
-```bibtex
-{bibtex}
-```
+If you use this checkpoint, please cite the OpenMHC benchmark.
 """,
         encoding="utf-8",
     )

@@ -348,7 +348,6 @@ def _write_readme(
     # carry a fixed format string with no placeholder, so .format() is a no-op.
     ckpt_format = info["format"].format(ckpt=ckpt_filename)
     links = "\n".join(f"- [{label}]({url})" for label, url in info["links"])
-    bibtex = (Path(__file__).resolve().parents[2] / "CITATION.bib").read_text(encoding="utf-8").strip()
     (bundle / "README.md").write_text(
         f"""---
 license: cc-by-4.0
@@ -393,12 +392,8 @@ metadata.
 
 ## Citation
 
-If you use this checkpoint, please cite the [OpenMHC paper (arXiv v4)](https://arxiv.org/abs/2607.16235v4) and the original
+If you use this checkpoint, please cite the OpenMHC benchmark and the original
 {info["title"]} work (linked above).
-
-```bibtex
-{bibtex}
-```
 """,
         encoding="utf-8",
     )
