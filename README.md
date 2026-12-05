@@ -373,17 +373,17 @@ Masks belong under `<dataset_root>/imputation/masks/`. See
 
 ## Citation
 
-We recommend citing [version 4 of the OpenMHC paper on arXiv](https://arxiv.org/abs/2607.16235v4).
+We recommend citing [version 4 of the OpenMHC paper on arXiv](https://arxiv.org/abs/2607.16235v4). [Download BibTeX](CITATION.bib).
 
 ```bibtex
 @misc{schuetz2026openmhc,
-  title={OpenMHC: Accelerating the Science of Wearable Foundation Models},
-  author={Narayan Schuetz and Yuze Bai and Lianggang Pan and Edgar Eggert and Favour Nerrise and Juan Delgado-SanMartin and Max Rosenblattl and Milana Gurbanova and Mohammad Asadi and Anders Johnson and Steven G. Hershman and Paul Schmiedmayer and Dennis Wang and Allan Lawrie and Daniel Seung Kim and Xin Liu and Akshay Paruchuri and Ehsan Adeli and Euan A. Ashley and Kelly W. Zhang},
-  year={2026},
-  eprint={2607.16235},
-  archivePrefix={arXiv},
-  primaryClass={cs.LG},
-  url={https://arxiv.org/abs/2607.16235v4},
+      title={OpenMHC: Accelerating the Science of Wearable Foundation Models},
+      author={Narayan Schuetz and Yuze Bai and Lianggang Pan and Edgar Eggert and Favour Nerrise and Juan Delgado-SanMartin and Max Rosenblattl and Milana Gurbanova and Mohammad Asadi and Anders Johnson and Steven G. Hershman and Paul Schmiedmayer and Dennis Wang and Allan Lawrie and Daniel Seung Kim and Xin Liu and Akshay Paruchuri and Ehsan Adeli and Euan A. Ashley and Kelly W. Zhang},
+      year={2026},
+      eprint={2607.16235},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2607.16235v4},
 }
 ```
 
