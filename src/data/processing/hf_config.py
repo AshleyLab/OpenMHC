@@ -32,7 +32,7 @@ CHANNEL_UNITS = [
     "count/min",
     "steps/min",
     "m/min",
-    "bpm",
+    "beats/sec",  # stored as beats/second (Hz); multiply by 60 for bpm
     "cal/min",
     "binary",
     "binary",
