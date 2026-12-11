@@ -98,7 +98,7 @@ Names come from `openmhc.SENSOR_CHANNELS`. The order matches column order in ten
 | 2 | `iphone_flights` | Continuous | count/min |
 | 3 | `watch_steps` | Continuous | steps/min |
 | 4 | `watch_distance` | Continuous | m/min |
-| 5 | `watch_hr` | Continuous | bpm |
+| 5 | `watch_hr` | Continuous | beats/sec (×60 for bpm) |
 | 6 | `watch_energy` | Continuous | cal/min |
 | 7 | `sleep_asleep` | Binary | 0 / 1 |
 | 8 | `sleep_inbed` | Binary | 0 / 1 |
