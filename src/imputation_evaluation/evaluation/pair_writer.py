@@ -61,6 +61,17 @@ BINARY_PAIR_SCHEMA = pa.schema(
 )
 
 _BINARY_SET = set(BINARY_CHANNEL_INDICES)
+_FLOAT16_MIN = float(np.finfo(np.float16).min)
+_FLOAT16_MAX = float(np.finfo(np.float16).max)
+
+
+def _cast_float16_finite(values: np.ndarray) -> np.ndarray:
+    """Clip finite values to the float16 range, cast, and verify finiteness."""
+    clipped = np.clip(values, _FLOAT16_MIN, _FLOAT16_MAX)
+    casted = clipped.astype(np.float16)
+    if not np.all(np.isfinite(casted)):
+        raise ValueError("Non-finite value encountered after float16 cast")
+    return casted
 
 
 def _channel_file(output_path: Path, ch: int) -> Path:
@@ -143,34 +154,13 @@ class PairWriter:
             if len(s_idx) == 0:
                 continue
 
-            mapped_sample_idx = sample_indices[s_idx]
-            timestep_vals = t_idx.astype(np.int16)
-            is_binary = ch in _BINARY_SET
-
-            if is_binary:
-                table = pa.table(
-                    {
-                        "sample_idx": pa.array(mapped_sample_idx, type=pa.int32()),
-                        "timestep": pa.array(timestep_vals, type=pa.int16()),
-                        "gt": pa.array(gt_vals > 0.5, type=pa.bool_()),
-                        "pred": pa.array(pred_vals.astype(np.float16), type=pa.float16()),
-                    },
-                    schema=BINARY_PAIR_SCHEMA,
-                )
-            else:
-                table = pa.table(
-                    {
-                        "sample_idx": pa.array(mapped_sample_idx, type=pa.int32()),
-                        "timestep": pa.array(timestep_vals, type=pa.int16()),
-                        "gt": pa.array(gt_vals.astype(np.float16), type=pa.float16()),
-                        "pred": pa.array(pred_vals.astype(np.float16), type=pa.float16()),
-                    },
-                    schema=CONTINUOUS_PAIR_SCHEMA,
-                )
-
-            writer = self._ensure_writer(ch)
-            writer.write_table(table)
-            self._total_rows += len(mapped_sample_idx)
+            self._write_channel_table(
+                ch,
+                sample_indices[s_idx],
+                t_idx.astype(np.int16),
+                gt_vals,
+                pred_vals,
+            )
 
     def write_extracted_pairs(
         self,
@@ -204,32 +194,62 @@ class PairWriter:
             ch_gt = gt[ch_mask]
             ch_pred = pred[ch_mask]
 
-            is_binary = int(ch) in _BINARY_SET
+            # Filter non-finite rows in case caller bypassed _extract_pairs
+            finite_mask = np.isfinite(ch_gt) & np.isfinite(ch_pred)
+            if not np.all(finite_mask):
+                ch_sample_idx = ch_sample_idx[finite_mask]
+                ch_timestep = ch_timestep[finite_mask]
+                ch_gt = ch_gt[finite_mask]
+                ch_pred = ch_pred[finite_mask]
 
-            if is_binary:
-                table = pa.table(
-                    {
-                        "sample_idx": pa.array(ch_sample_idx, type=pa.int32()),
-                        "timestep": pa.array(ch_timestep, type=pa.int16()),
-                        "gt": pa.array(ch_gt > 0.5, type=pa.bool_()),
-                        "pred": pa.array(ch_pred.astype(np.float16), type=pa.float16()),
-                    },
-                    schema=BINARY_PAIR_SCHEMA,
-                )
-            else:
-                table = pa.table(
-                    {
-                        "sample_idx": pa.array(ch_sample_idx, type=pa.int32()),
-                        "timestep": pa.array(ch_timestep, type=pa.int16()),
-                        "gt": pa.array(ch_gt.astype(np.float16), type=pa.float16()),
-                        "pred": pa.array(ch_pred.astype(np.float16), type=pa.float16()),
-                    },
-                    schema=CONTINUOUS_PAIR_SCHEMA,
-                )
+            if len(ch_sample_idx) == 0:
+                continue
 
-            writer = self._ensure_writer(int(ch))
-            writer.write_table(table)
-            self._total_rows += len(ch_sample_idx)
+            self._write_channel_table(
+                int(ch),
+                ch_sample_idx,
+                ch_timestep,
+                ch_gt,
+                ch_pred,
+            )
+
+    def _write_channel_table(
+        self,
+        ch: int,
+        sample_idx: np.ndarray,
+        timestep: np.ndarray,
+        gt: np.ndarray,
+        pred: np.ndarray,
+    ) -> None:
+        """Build and write a single-channel Arrow table with float16 bounds enforced."""
+        is_binary = ch in _BINARY_SET
+        pred_f16 = _cast_float16_finite(pred)
+
+        if is_binary:
+            table = pa.table(
+                {
+                    "sample_idx": pa.array(sample_idx, type=pa.int32()),
+                    "timestep": pa.array(timestep, type=pa.int16()),
+                    "gt": pa.array(gt > 0.5, type=pa.bool_()),
+                    "pred": pa.array(pred_f16, type=pa.float16()),
+                },
+                schema=BINARY_PAIR_SCHEMA,
+            )
+        else:
+            gt_f16 = _cast_float16_finite(gt)
+            table = pa.table(
+                {
+                    "sample_idx": pa.array(sample_idx, type=pa.int32()),
+                    "timestep": pa.array(timestep, type=pa.int16()),
+                    "gt": pa.array(gt_f16, type=pa.float16()),
+                    "pred": pa.array(pred_f16, type=pa.float16()),
+                },
+                schema=CONTINUOUS_PAIR_SCHEMA,
+            )
+
+        writer = self._ensure_writer(ch)
+        writer.write_table(table)
+        self._total_rows += len(sample_idx)
 
     def close(self) -> None:
         """Close all per-channel Parquet writers and drop page cache.
